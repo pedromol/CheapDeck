@@ -1,6 +1,7 @@
 #ifndef BLE_KEYBOARD_H
 #define BLE_KEYBOARD_H
 
+#include <Arduino.h>
 #include <NimBLEDevice.h>
 #include <NimBLEServer.h>
 #include <NimBLEUtils.h>
@@ -23,15 +24,23 @@
 #define KEY_F15 0x6A
 #define KEY_F16 0x6B
 
+// Consumer Control usages
+#define MEDIA_VOLUME_MUTE    0x00E2
+#define MEDIA_VOLUME_INCREMENT 0x00E9
+#define MEDIA_VOLUME_DECREMENT 0x00EA
+#define MEDIA_PLAY_PAUSE     0x00CD
+
 class BleKeyboard {
 private:
     NimBLEHIDDevice* hid;
     NimBLECharacteristic* input;
+    NimBLECharacteristic* consumerInput;
     bool connected;
 
 public:
     void begin();
     void sendKey(uint8_t key);
+    void sendConsumer(uint16_t usage);
     bool isConnected();
     void setConnected(bool state);
     void printServiceInfo();

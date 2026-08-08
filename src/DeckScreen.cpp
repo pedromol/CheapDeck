@@ -4,12 +4,12 @@
 TFT_eSPI tft;
 DeckScreen deckScreen;
 
-const uint8_t fKeys[4] = {
-    KEY_F13, KEY_F14, KEY_F15, KEY_F16
+const uint16_t mediaKeys[4] = {
+    MEDIA_VOLUME_INCREMENT, MEDIA_VOLUME_MUTE, MEDIA_VOLUME_DECREMENT, MEDIA_PLAY_PAUSE
 };
 
 const char* fKeyNames[4] = {
-    "F13", "F14", "F15", "F16"
+    "Vol +", "Mute", "Vol -", "Play/Pause"
 };
 
 void DeckScreen::drawGameIcon(int index, int x, int y, int w, int h, bool selected) {
@@ -18,81 +18,37 @@ void DeckScreen::drawGameIcon(int index, int x, int y, int w, int h, bool select
     int iconSize = min(w, h) * 3 / 5;
 
     switch(index) {
-        case 0: // 🎮 MODERN GAME CONTROLLER
-            // Main controller body (dark gray)
-            tft.fillRoundRect(centerX - iconSize/2, centerY - iconSize/4, iconSize, iconSize/2, 6, TFT_DARKGREY);
-
-            // Left analog stick (red)
-            tft.fillCircle(centerX - iconSize/3, centerY, 8, TFT_RED);
-            tft.fillCircle(centerX - iconSize/3, centerY, 5, TFT_MAROON);
-
-            // Right analog stick (blue)
-            tft.fillCircle(centerX + iconSize/3, centerY, 8, TFT_BLUE);
-            tft.fillCircle(centerX + iconSize/3, centerY, 5, TFT_NAVY);
-
-            // D-pad (green cross)
-            tft.fillRect(centerX - 4, centerY - iconSize/3, 8, iconSize/4, TFT_GREEN);
-            tft.fillRect(centerX - iconSize/8, centerY - iconSize/3 - 4, iconSize/6, 8, TFT_GREEN);
-
-            // Action buttons (yellow)
-            tft.fillCircle(centerX + iconSize/6, centerY - iconSize/6, 4, TFT_YELLOW);
-            tft.fillCircle(centerX + iconSize/6 + 8, centerY - iconSize/6 - 6, 4, TFT_YELLOW);
+        case 0: // � Volume Up
+            tft.fillRect(centerX - iconSize/3, centerY - iconSize/6, iconSize/6, iconSize/3, TFT_DARKGREY);
+            tft.fillTriangle(centerX - iconSize/6, centerY - iconSize/8,
+                             centerX + iconSize/12, centerY - iconSize/6,
+                             centerX + iconSize/12, centerY + iconSize/6, TFT_SILVER);
+            tft.fillRect(centerX + iconSize/6, centerY - 10, iconSize/5, 6, TFT_YELLOW);
+            tft.fillRect(centerX + iconSize/6, centerY + 4, iconSize/5, 6, TFT_YELLOW);
             break;
 
-        case 1: // ⌨️ MODERN RGB KEYBOARD
-            // Keyboard base (black)
-            tft.fillRoundRect(centerX - iconSize/2, centerY - iconSize/3, iconSize, iconSize/2, 4, TFT_BLACK);
-
-            // RGB light strips (colorful)
-            tft.fillRect(centerX - iconSize/3, centerY - iconSize/6, iconSize/3, 3, TFT_RED);
-            tft.fillRect(centerX - iconSize/3, centerY - iconSize/6 + 6, iconSize/3, 3, TFT_GREEN);
-            tft.fillRect(centerX - iconSize/3, centerY - iconSize/6 + 12, iconSize/3, 3, TFT_BLUE);
-            tft.fillRect(centerX - iconSize/3, centerY - iconSize/6 + 18, iconSize/3, 3, TFT_MAGENTA);
-
-            // Key rows (white)
-            for(int i = 0; i < 3; i++) {
-                tft.drawFastHLine(centerX - iconSize/4, centerY + i*5, iconSize/2, TFT_WHITE);
-            }
+        case 1: // � Volume Mute
+            tft.fillRect(centerX - iconSize/3, centerY - iconSize/6, iconSize/6, iconSize/3, TFT_DARKGREY);
+            tft.fillTriangle(centerX - iconSize/6, centerY - iconSize/8,
+                             centerX + iconSize/12, centerY - iconSize/6,
+                             centerX + iconSize/12, centerY + iconSize/6, TFT_SILVER);
+            tft.drawLine(centerX - iconSize/2, centerY - iconSize/4, centerX + iconSize/2, centerY + iconSize/4, TFT_RED);
             break;
 
-        case 2: // 🖱️ MODERN WIRELESS MOUSE
-            // Mouse body (gradient effect with multiple colors)
-            tft.fillRoundRect(centerX - iconSize/3, centerY - iconSize/4, iconSize*2/3, iconSize/2, 6, TFT_SILVER);
-
-            // Left mouse button area (blue)
-            tft.fillRoundRect(centerX - iconSize/3 + 3, centerY - iconSize/4 + 3, iconSize/4, iconSize/4, 3, TFT_BLUE);
-
-            // Right mouse button area (red)
-            tft.fillRoundRect(centerX + iconSize/6, centerY - iconSize/4 + 3, iconSize/4, iconSize/4, 3, TFT_RED);
-
-            // Scroll wheel (black)
-            tft.fillRect(centerX - 1, centerY - iconSize/8, 2, iconSize/6, TFT_BLACK);
-
-            // Wireless indicator (green dot)
-            tft.fillCircle(centerX, centerY - iconSize/4 - 3, 2, TFT_GREEN);
-
-            // Mouse cable/antenna (orange)
-            tft.drawLine(centerX + iconSize/6, centerY, centerX + iconSize/3, centerY + iconSize/4, TFT_ORANGE);
+        case 2: // � Volume Down
+            tft.fillRect(centerX - iconSize/3, centerY - iconSize/6, iconSize/6, iconSize/3, TFT_DARKGREY);
+            tft.fillTriangle(centerX - iconSize/6, centerY - iconSize/8,
+                             centerX + iconSize/12, centerY - iconSize/6,
+                             centerX + iconSize/12, centerY + iconSize/6, TFT_SILVER);
+            tft.fillRect(centerX + iconSize/6, centerY - 3, iconSize/5, 6, TFT_YELLOW);
             break;
 
-        case 3: // 🎧 MODERN RGB HEADSET
-            // Headband with RGB effect
-            tft.drawFastHLine(centerX - iconSize/2, centerY - iconSize/4, iconSize/6, TFT_RED);
-            tft.drawFastHLine(centerX - iconSize/3, centerY - iconSize/4, iconSize/6, TFT_GREEN);
-            tft.drawFastHLine(centerX - iconSize/6, centerY - iconSize/4, iconSize/6, TFT_BLUE);
-            tft.drawFastHLine(centerX, centerY - iconSize/4, iconSize/6, TFT_MAGENTA);
-
-            // Left ear cup (sleek design)
-            tft.fillRoundRect(centerX - iconSize/2, centerY - iconSize/4, iconSize/4, iconSize/3, 3, TFT_BLACK);
-            tft.fillRoundRect(centerX - iconSize/2 + 2, centerY - iconSize/4 + 2, iconSize/4 - 4, iconSize/3 - 4, 2, TFT_SILVER);
-
-            // Right ear cup (sleek design)
-            tft.fillRoundRect(centerX + iconSize/4, centerY - iconSize/4, iconSize/4, iconSize/3, 3, TFT_BLACK);
-            tft.fillRoundRect(centerX + iconSize/4 + 2, centerY - iconSize/4 + 2, iconSize/4 - 4, iconSize/3 - 4, 2, TFT_SILVER);
-
-            // Microphone boom with RGB tip
-            tft.drawLine(centerX - iconSize/6, centerY + iconSize/6, centerX - iconSize/3, centerY + iconSize/4, TFT_SILVER);
-            tft.fillCircle(centerX - iconSize/3, centerY + iconSize/4, 3, TFT_RED);
+        case 3: // ⏯️ Play/Pause
+            tft.fillTriangle(centerX - iconSize/4, centerY - iconSize/6,
+                             centerX - iconSize/4, centerY + iconSize/6,
+                             centerX, centerY, TFT_GREEN);
+            tft.fillRect(centerX + iconSize/10, centerY - iconSize/6, 6, iconSize/3, TFT_CYAN);
+            tft.fillRect(centerX + iconSize/10 + 10, centerY - iconSize/6, 6, iconSize/3, TFT_CYAN);
             break;
     }
 
@@ -110,8 +66,8 @@ void DeckScreen::begin() {
     tft.init();
     tft.setRotation(1);
     pinMode(TFT_BL, OUTPUT);
-    ledcSetup(0, 5000, 8);
-    ledcAttachPin(TFT_BL, 0);
+    // ledcSetup(0, 5000, 8);
+    // ledcAttachPin(TFT_BL, 0);
     ledcWrite(0, 255);
     tft.fillScreen(TFT_BLACK);
 
@@ -346,7 +302,7 @@ void DeckScreen::handleTouch() {
     else if (touchX >= marginX + itemWidth + spacingX && touchX < marginX + 2*itemWidth + spacingX && touchY >= gridStartY + itemHeight + spacingY && touchY < gridStartY + 2*itemHeight + spacingY) buttonIndex = 3;
 
     if (buttonIndex >= 0) {
-        Serial.printf("Button: F%d\n", buttonIndex + 13);
+        Serial.printf("Button: %s\n", fKeyNames[buttonIndex]);
 
         if (selectedItem != buttonIndex) {
             selectedItem = buttonIndex;
@@ -360,8 +316,8 @@ void DeckScreen::handleTouch() {
 
         if (isBleConnected) {
             drawKeyPressFeedback(buttonIndex);
-            Serial.printf("Sending F%d\n", buttonIndex + 13);
-            bleKeyboard.sendKey(fKeys[buttonIndex]);
+            Serial.printf("Sending media: %s\n", fKeyNames[buttonIndex]);
+            bleKeyboard.sendConsumer(mediaKeys[buttonIndex]);
             delay(150);
             needsRedraw = true;
         } else {
@@ -424,6 +380,4 @@ void DeckScreen::handleButtons() {
         }
     }
 }
-
-
 

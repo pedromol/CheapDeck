@@ -3,22 +3,60 @@
 BleKeyboard bleKeyboard;
 
 static const uint8_t hidReportDescriptor[] = {
-    0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, 0x85, 0x01,
-    0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7, 0x15, 0x00,
-    0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
-    0x81, 0x01, 0x19, 0x00, 0x29, 0x65, 0x15, 0x00,
-    0x25, 0x65, 0x75, 0x08, 0x95, 0x06, 0x81, 0x00,
-    0x05, 0x08, 0x19, 0x01, 0x29, 0x05, 0x15, 0x00,
-    0x25, 0x01, 0x75, 0x01, 0x95, 0x05, 0x91, 0x02,
-    0x95, 0x01, 0x75, 0x03, 0x91, 0x01, 0xC0
+    // Keyboard (Report ID 1)
+    0x05, 0x01,                    // Usage Page (Generic Desktop)
+    0x09, 0x06,                    // Usage (Keyboard)
+    0xA1, 0x01,                    // Collection (Application)
+    0x85, 0x01,                    //   Report ID (1)
+    0x05, 0x07,                    //   Usage Page (Keyboard/Keypad)
+    0x19, 0xE0,                    //   Usage Minimum (Keyboard LeftControl)
+    0x29, 0xE7,                    //   Usage Maximum (Keyboard Right GUI)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x25, 0x01,                    //   Logical Maximum (1)
+    0x75, 0x01,                    //   Report Size (1)
+    0x95, 0x08,                    //   Report Count (8)
+    0x81, 0x02,                    //   Input (Data,Var,Abs)
+    0x81, 0x01,                    //   Input (Const,Array,Abs) - reserved
+    0x19, 0x00,                    //   Usage Minimum (0)
+    0x29, 0x65,                    //   Usage Maximum (101)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x25, 0x65,                    //   Logical Maximum (101)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x06,                    //   Report Count (6)
+    0x81, 0x00,                    //   Input (Data,Array,Abs)
+    0x05, 0x08,                    //   Usage Page (LEDs)
+    0x19, 0x01,                    //   Usage Minimum (Num Lock)
+    0x29, 0x05,                    //   Usage Maximum (Kana)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x25, 0x01,                    //   Logical Maximum (1)
+    0x75, 0x01,                    //   Report Size (1)
+    0x95, 0x05,                    //   Report Count (5)
+    0x91, 0x02,                    //   Output (Data,Var,Abs)
+    0x95, 0x01,                    //   Report Count (1)
+    0x75, 0x03,                    //   Report Size (3)
+    0x91, 0x01,                    //   Output (Const,Array,Abs) - padding
+    0xC0,                          // End Collection
+
+    // Consumer Control (Report ID 2)
+    0x05, 0x0C,                    // Usage Page (Consumer)
+    0x09, 0x01,                    // Usage (Consumer Control)
+    0xA1, 0x01,                    // Collection (Application)
+    0x85, 0x02,                    //   Report ID (2)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x26, 0x9C, 0x02,              //   Logical Maximum (0x029C)
+    0x75, 0x10,                    //   Report Size (16)
+    0x95, 0x01,                    //   Report Count (1)
+    0x09, 0x00,                    //   Usage (Unassigned)
+    0x81, 0x00,                    //   Input (Data,Array,Abs)
+    0xC0                           // End Collection
 };
 
 class ServerCallbacks : public NimBLEServerCallbacks {
-    void onConnect(NimBLEServer* pServer) {
+    void onConnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo) {
         Serial.println("BLE: Connected");
         bleKeyboard.setConnected(true);
     }
-    void onDisconnect(NimBLEServer* pServer) {
+    void onDisconnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo, int reason) {
         Serial.println("BLE: Disconnected");
         bleKeyboard.setConnected(false);
         NimBLEDevice::startAdvertising();
@@ -26,11 +64,12 @@ class ServerCallbacks : public NimBLEServerCallbacks {
 };
 
 class InputCallbacks : public NimBLECharacteristicCallbacks {
-    void onSubscribe(NimBLECharacteristic* pCharacteristic, ble_gap_conn_desc* desc, uint16_t subValue) {
-        Serial.printf("BLE: Subscribed: %d\n", subValue);
-    }
-    void onUnsubscribe(NimBLECharacteristic* pCharacteristic, ble_gap_conn_desc* desc) {
-        Serial.println("BLE: Unsubscribed");
+    void onSubscribe(NimBLECharacteristic* pCharacteristic, NimBLEConnInfo& connInfo, uint16_t subValue) {
+        if (subValue == 0) {
+            Serial.println("BLE: Unsubscribed");
+        } else {
+            Serial.printf("BLE: Subscribed: %d\n", subValue);
+        }
     }
 };
 
@@ -44,27 +83,25 @@ void BleKeyboard::begin() {
     server->setCallbacks(new ServerCallbacks());
 
     hid = new NimBLEHIDDevice(server);
-    input = hid->inputReport(1);
+    input = hid->getInputReport(1);
+    consumerInput = hid->getInputReport(2);
     input->setCallbacks(new InputCallbacks());
 
-    hid->manufacturer()->setValue("Espressif");
-    hid->pnp(0x02, 0xe502, 0xa111, 0x0210);
-    hid->hidInfo(0x00, 0x02);
-    hid->reportMap((uint8_t*)hidReportDescriptor, sizeof(hidReportDescriptor));
-    hid->startServices();
+    hid->setManufacturer("Espressif");
+    hid->setPnp(0x02, 0xe502, 0xa111, 0x0210);
+    hid->setHidInfo(0x00, 0x02);
+    hid->setReportMap((uint8_t*)hidReportDescriptor, sizeof(hidReportDescriptor));
 
     NimBLEAdvertising* advertising = NimBLEDevice::getAdvertising();
     advertising->setAppearance(HID_KEYBOARD);
-    advertising->addServiceUUID(hid->hidService()->getUUID());
-    advertising->setMinPreferred(0x06);
-    advertising->setMaxPreferred(0x12);
+    advertising->addServiceUUID(hid->getHidService()->getUUID());
+    advertising->setPreferredParams(0x06, 0x12);
     advertising->setMinInterval(0x20);
     advertising->setMaxInterval(0x40);
 
     NimBLEService* deviceInfo = server->createService(NimBLEUUID((uint16_t)0x180A));
     NimBLECharacteristic* manufacturer = deviceInfo->createCharacteristic((uint16_t)0x2A29, NIMBLE_PROPERTY::READ);
     manufacturer->setValue("Cheap Deck");
-    deviceInfo->start();
 
     advertising->start();
     Serial.println("BLE: Ready");
@@ -96,6 +133,21 @@ void BleKeyboard::sendKey(uint8_t key) {
     delay(10);
 }
 
+void BleKeyboard::sendConsumer(uint16_t usage) {
+    if (!connected || !consumerInput) return;
+
+    uint8_t report[2] = { (uint8_t)(usage & 0xFF), (uint8_t)((usage >> 8) & 0xFF) };
+    consumerInput->setValue(report, 2);
+    consumerInput->notify();
+    delay(50);
+
+    report[0] = 0x00;
+    report[1] = 0x00;
+    consumerInput->setValue(report, 2);
+    consumerInput->notify();
+    delay(10);
+}
+
 bool BleKeyboard::isConnected() {
     return connected;
 }
@@ -108,11 +160,10 @@ void BleKeyboard::printServiceInfo() {
     Serial.println("\n=== BLE INFO ===");
     if (!hid || !input) return;
 
-    Serial.printf("HID UUID: %s\n", hid->hidService()->getUUID().toString().c_str());
-    Serial.printf("Input UUID: %s\n", input->getUUID().toString().c_str());
-    Serial.printf("Subscribers: %d\n", input->getSubscribedCount());
-
     auto server = NimBLEDevice::getServer();
+    Serial.printf("HID UUID: %s\n", hid->getHidService()->getUUID().toString().c_str());
+    Serial.printf("Input UUID: %s\n", input->getUUID().toString().c_str());
+    Serial.printf("Subscribers: %d\n", server->getConnectedCount());
     if (server) {
         Serial.printf("Connected: %s\n", server->getConnectedCount() > 0 ? "YES" : "NO");
         Serial.printf("Advertising: %s\n", server->getAdvertising()->isAdvertising() ? "YES" : "NO");
@@ -131,7 +182,7 @@ void BleKeyboard::testConnection() {
 
     if (!input) return;
 
-    int subscribers = input->getSubscribedCount();
+    int subscribers = NimBLEDevice::getServer()->getConnectedCount();
     if (subscribers == 0) {
         Serial.println("No subscribers");
         return;
